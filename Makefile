@@ -1,17 +1,23 @@
 CXX = g++
-CXXFLAGS = -std=c++11 -Wall
+CXXFLAGS = -std=c++17 -Wall -Wextra -O3
+LDFLAGS =
 
-SRC = pattern_matching.cpp
-OBJ = $(SRC:.cpp=.o)
-EXEC = pm
+SRCS = pattern_matching.cpp suffix_tree.cpp suffix_array.cpp
+OBJS = $(SRCS:.cpp=.o)
+DEPS = $(SRCS:.cpp=.d)
+EXEC = pattern_matching
+
+.PHONY: all clean
 
 all: $(EXEC)
 
-$(EXEC): $(OBJ)
-	$(CXX) $(CXXFLAGS) $^ -o $@
+$(EXEC): $(OBJS)
+	$(CXX) $(LDFLAGS) $^ -o $@
 
 %.o: %.cpp
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
 
 clean:
-	rm -f $(EXEC) $(OBJ)
+	$(RM) $(OBJS) $(DEPS) $(EXEC)
+
+-include $(DEPS)

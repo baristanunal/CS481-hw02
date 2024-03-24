@@ -2,81 +2,121 @@
 # CS481 Homework 2
 # Author:  Barış Tan Ünal
 # Date:   19/03/2024
-# Desc:   This program takes a pattern and a text as input and returns whether p is in t, occurred how many times, the indices of the text where the pattern is found, and the memory usage.
+# Desc:   
 */
 
 #include <iostream>
-#include <string>
-#include <unordered_map>
+#include <fstream>
+#include <chrono>
+#include <vector>
+#include <cstring>
+#include "suffix_tree.h"
+#include "suffix_array.h"
 
-class SuffixTreeNode {
-public:
-    std::unordered_map<char, SuffixTreeNode*> children;
-    int start;
-    int* end;
-    SuffixTreeNode(int start, int* end);
-};
-
-SuffixTreeNode::SuffixTreeNode(int start, int* end) {
-    this->start = start;
-    this->end = end;
+// Function to read FASTA file
+std::string readFasta(const std::string& filename) {
+    std::ifstream file(filename);
+    std::string sequence, line;
+    if (file.is_open()) {
+        while (std::getline(file, line)) {
+            if (line.empty() || line[0] == '>') continue;
+            sequence += line;
+        }
+        file.close();
+    }
+    return sequence;
 }
 
-class SuffixTree {
-private:
-    SuffixTreeNode* root;
-    std::string text;
-
-    // Function to create a new suffix tree node
-    SuffixTreeNode* createNode(int start, int* end) {
-        return new SuffixTreeNode(start, end);
-    }
-
-    // Function to extend suffix tree with a new suffix
-    void extendSuffixTree(int pos) {
-        // Implementation of Ukkonen's algorithm to extend suffix tree
-    }
-
-public:
-    // Constructor to build suffix tree from a text
-    SuffixTree(const std::string& text) {
-        this->text = text;
-        this->root = createNode(-1, new int(-1));
-        for (int i = 0; i < text.length(); ++i) {
-            extendSuffixTree(i);
-        }
-    }
-
-    // Function to check if a pattern is in the text
-    bool containsPattern(const std::string& pattern) {
-        // Implementation of pattern matching in suffix tree
-        // Return true if pattern is found, false otherwise
-    }
-};
-
-bool SuffixTree::containsPattern(const std::string& pattern) {
-    SuffixTreeNode* curr = root;
-    int i = 0;
-    while (i < pattern.length()) {
-        char c = pattern[i];
-        if (curr->children.find(c) == curr->children.end()) {
-            return false; // Pattern not found
-        }
-        SuffixTreeNode* next = curr->children[c];
-        int j = next->start;
-        while (j <= *(next->end) && i < pattern.length()) {
-            if (text[j] != pattern[i]) {
-                return false; // Pattern not found
-            }
-            ++j;
-            ++i;
-        }
-        if (j > *(next->end)) {
-            curr = next;
-        } else {
-            return false; // Pattern not found
-        }
-    }
-    return true; // Pattern found
+// Function to measure execution time
+template<typename Func, typename... Args>
+auto measureTime(Func func, Args&&... args) {
+    auto start = std::chrono::high_resolution_clock::now();
+    auto result = func(std::forward<Args>(args)...);
+    auto end = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> elapsed = end - start;
+    return std::make_pair(result, elapsed.count());
 }
 
+int main(int argc, char* argv[]) {
+    if (argc != 5) {
+        std::cerr << "Usage: " << argv[0] << " -t <text.fasta> -p <patterns.fasta>\n";
+        return 1;
+    }
+
+    std::string textFile, patternFile;
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "-t") == 0 && i + 1 < argc)
+            textFile = argv[i + 1];
+        else if (std::strcmp(argv[i], "-p") == 0 && i + 1 < argc)
+            patternFile = argv[i + 1];
+    }
+
+    // Read text and patterns
+    std::string text = readFasta(textFile);
+    std::ifstream patterns(patternFile);
+    std::vector<std::string> patternList;
+    std::string pattern;
+    while (std::getline(patterns, pattern)) {
+        patternList.push_back(pattern);
+    }
+    patterns.close();
+
+    // Suffix Tree
+    SuffixTree suffixTree(text);
+    std::ofstream outFile("hw2.out");
+    outFile << "Suffix Tree:\n";
+    for (const auto& pattern : patternList) {
+        auto [result, timeTaken] = measureTime([&]() {
+            return suffixTree.countOccurrences(pattern);
+        });
+        outFile << "time (1): " << (result > 0 ? "yes" : "no") << "\n";
+
+        auto [count, timeTaken2] = measureTime([&]() {
+            return suffixTree.countOccurrences(pattern);
+        });
+        outFile << "time (2): " << count << "\n";
+
+        auto [positions, timeTaken3] = measureTime([&]() {
+            return suffixTree.findOccurrences(pattern);
+        });
+        outFile << "time (3): ";
+        for (int pos : positions) {
+            outFile << pos << " ";
+        }
+        outFile << "\n";
+
+        outFile << "\n";
+    }
+    outFile << "memory: SomeValue KB\n\n";
+
+    // Suffix Array
+    SuffixArray suffixArray(text);
+    outFile << "Suffix Array:\n";
+    for (const auto& pattern : patternList) {
+        auto [result, timeTaken] = measureTime([&]() {
+            return suffixArray.countOccurrences(pattern);
+        });
+        outFile << "time (1): " << (result > 0 ? "yes" : "no") << "\n";
+
+        auto [count, timeTaken2] = measureTime([&]() {
+            return suffixArray.countOccurrences(pattern);
+        });
+        outFile << "time (2): " << count << "\n";
+
+        auto [positions, timeTaken3] = measureTime([&]() {
+            return suffixArray.findOccurrences(pattern);
+        });
+        outFile << "time (3): ";
+        for (int pos : positions) {
+            outFile << pos << " ";
+        }
+        outFile << "\n";
+
+        outFile << "\n";
+    }
+    outFile << "memory: SomeValue KB\n";
+
+    outFile.close();
+
+    return 0;
+}
