@@ -1,3 +1,10 @@
+/*
+# CS481 Homework 2
+# Author:  Barış Tan Ünal
+# Date:   19/03/2024
+# Desc:   This class is a suffix tree implementation to find patterns in a text.
+*/
+
 #include "suffix_tree.h"
 #include <iostream>
 #include <chrono>

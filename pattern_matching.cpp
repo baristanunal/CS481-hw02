@@ -1,8 +1,8 @@
 /*
 # CS481 Homework 2
-# Author:  Barış Tan Ünal
-# Date:   19/03/2024
-# Desc:   
+# Author:   Barış Tan Ünal
+# Date:     19/03/2024
+# Desc:     This program takes a pattern and a text as input and returns whether p is in t, occurred how many times, the indices of the text where the pattern is found, and the memory usage.
 */
 
 #include <iostream>
@@ -10,24 +10,48 @@
 #include <chrono>
 #include <vector>
 #include <cstring>
+#include <iomanip>
+#include <sys/resource.h>
 #include "suffix_tree.h"
 #include "suffix_array.h"
 
-// Function to generate pattern of given length with all 'G's except the last character which is 'C'
+/*
+    generatePattern Function
+    Input: int length
+    Output: std::string pattern
+    Desc: This function generates a pattern of given length with all 'G's except the last character which is 'C'
+*/
 std::string generatePattern(int length) {
     std::string pattern(length - 1, 'G');
     pattern += 'C'; // Last character is 'C'
     return pattern;
 }
 
-// Function to test time taken for each function with different pattern lengths
+/*
+    getPeakMemoryUsage Function
+    Input: void
+    Output: long
+    Desc: This function returns the peak memory usage of the program
+*/
+long getPeakMemoryUsage() {
+    struct rusage usage;
+    getrusage(RUSAGE_SELF, &usage);
+    return usage.ru_maxrss; // in KB
+}
+
+/*
+    testSuffixTree Function
+    Input: const std::string& text
+    Output: void
+    Desc: This function tests the time taken for each function with different pattern lengths
+*/
 void testSuffixTree(const std::string& text) {
     std::cout << "Suffix Tree:" << std::endl;
 
     std::vector<double> times1, times2, times3;
     SuffixTree st(text);
 
-    // Generate patterns of lengths 2000, 2000, ..., 20000
+    // Generate patterns of lengths 400, 4000, ..., 40000
     for (int patternLength = 400; patternLength <= 4000; patternLength += 400) {
         std::string pattern = generatePattern(patternLength);
 
@@ -53,9 +77,8 @@ void testSuffixTree(const std::string& text) {
         times3.push_back(elapsed.count());
     }
 
-    // Calculate peak memory usage (approximate)
-    // Note: This is just a placeholder, actual memory profiling tools should be used for accurate measurement
-    int memoryUsage = 8000;
+    // Calculate peak memory usage
+     int memoryUsage = getPeakMemoryUsage();
 
     // Output the results
     std::cout << "time (1): ";
@@ -82,9 +105,14 @@ void testSuffixTree(const std::string& text) {
     std::cout << "memory: " << memoryUsage << " KB" << std::endl;
 }
 
-// Function to test time taken for each function with different pattern lengths
+/*
+    testSuffixArray Function
+    Input: const std::string& text
+    Output: void
+    Desc: This function tests the time taken for each function with different pattern lengths
+*/
 void testSuffixArray(const std::string& text) {
-    std::cout << "Suffix Array:" << std::endl;
+    std::cout << "\nSuffix Array:" << std::endl;
 
     std::vector<double> times1, times2, times3;
     SuffixArray sa(text);
@@ -115,9 +143,8 @@ void testSuffixArray(const std::string& text) {
         times3.push_back(elapsed.count());
     }
 
-    // Calculate peak memory usage (approximate)
-    // Note: This is just a placeholder, actual memory profiling tools should be used for accurate measurement
-    int memoryUsage = 7000;
+    // Calculate peak memory usage
+    int memoryUsage = getPeakMemoryUsage();
 
     // Output the results
     std::cout << "time (1): ";
@@ -144,7 +171,12 @@ void testSuffixArray(const std::string& text) {
     std::cout << "memory: " << memoryUsage << " KB" << std::endl;
 }
 
-// Function to read FASTA file
+/*
+    readFasta Function
+    Input: const std::string& filename
+    Output: std::string
+    Desc: This function reads a FASTA file and returns the sequence
+*/
 std::string readFasta(const std::string& filename) {
     std::ifstream file(filename);
     std::string sequence, line;
