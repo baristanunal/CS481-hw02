@@ -1,79 +1,54 @@
-#include <iostream>
-#include <string>
-#include <vector>
-#include <ctime>
 #include "suffix_tree.h"
+#include <iostream>
+#include <chrono>
+#include <string>
 
-using namespace std;
+// Function to generate pattern of given length with all 'G's except the last character which is 'C'
+std::string generatePattern(int length) {
+    std::string pattern(length - 1, 'G');
+    pattern += 'C'; // Last character is 'C'
+    return pattern;
+}
 
-string generateRandomString(int length) {
-    string str;
-    static const char nucleotides[] = "ACGT";
+// Function to test time taken for each function with different pattern lengths
+void testSuffixTree(const std::string& text) {
+    std::cout << "Text length: " << text.length() << "\n" << std::endl;
+    SuffixTree st(text);
 
-    for (int i = 0; i < length; ++i) {
-        str += nucleotides[rand() % (sizeof(nucleotides) - 1)];
+    // Generate patterns of lengths 5000, 10000, ..., 50000
+    for (int patternLength = 200; patternLength <= 2000; patternLength += 200) {
+        std::string pattern = generatePattern(patternLength);
+
+        // Test isPatternInText
+        auto start = std::chrono::high_resolution_clock::now();
+        bool contains = st.isPatternInText(pattern);
+        auto end = std::chrono::high_resolution_clock::now();
+        std::chrono::duration<double, std::milli> elapsed = end - start;
+        std::cout << "Pattern length: " << patternLength << ", isPatternInText: " << elapsed.count() << " ms" << std::endl;
+
+        // Test countOccurrences
+        start = std::chrono::high_resolution_clock::now();
+        int occurrences = st.countOccurrences(pattern);
+        end = std::chrono::high_resolution_clock::now();
+        elapsed = end - start;
+        std::cout << "Pattern length: " << patternLength << ", countOccurrences: " << elapsed.count() << " ms" << std::endl;
+
+        // Test findOccurrences
+        start = std::chrono::high_resolution_clock::now();
+        std::vector<int> positions = st.findOccurrences(pattern);
+        end = std::chrono::high_resolution_clock::now();
+        elapsed = end - start;
+        std::cout << "Pattern length: " << patternLength << ", findOccurrences: " << elapsed.count() << " ms\n" << std::endl;
     }
-
-    return str;
-}
-
-void testConstruction(int textLength) {
-    string text = generateRandomString(textLength);
-    clock_t start = clock();
-    SuffixTree suffixTree(text);
-    clock_t end = clock();
-    cout << "Time taken to construct suffix tree with text length " << textLength << ": " << double(end - start) / CLOCKS_PER_SEC << " seconds" << endl;
-}
-
-void testIsPatternInText(SuffixTree& suffixTree, const string& pattern) {
-    clock_t start = clock();
-    bool found = suffixTree.isPatternInText(pattern);
-    clock_t end = clock();
-    cout << "Time taken to check pattern in text with pattern length " << pattern.length() << ": " << double(end - start) / CLOCKS_PER_SEC << " seconds" << endl;
-}
-
-void testCountOccurrences(SuffixTree& suffixTree, const string& pattern) {
-    clock_t start = clock();
-    int count = suffixTree.countOccurrences(pattern);
-    clock_t end = clock();
-    cout << "Time taken to count occurrences with pattern length " << pattern.length() << ": " << double(end - start) / CLOCKS_PER_SEC << " seconds" << endl;
-}
-
-void testFindOccurrences(SuffixTree& suffixTree, const string& pattern) {
-    clock_t start = clock();
-    vector<int> occurrences = suffixTree.findOccurrences(pattern);
-    clock_t end = clock();
-    cout << "Time taken to find occurrences with pattern length " << pattern.length() << ": " << double(end - start) / CLOCKS_PER_SEC << " seconds" << endl;
 }
 
 int main() {
-    srand(time(0));
+    // Generate fixed text with 99999 'G's followed by a 'C'
+    std::string text(9999, 'G');
+    text += 'C';
 
-    // Test construction time for different text lengths
-    testConstruction(100);
-    testConstruction(1000);
-    testConstruction(10000);
-
-    // Generate suffix tree once
-    string text = generateRandomString(10000);
-    SuffixTree suffixTree(text);
-
-    // Test remaining functions with patterns of different lengths
-    string pattern10 = generateRandomString(10);
-    string pattern100 = generateRandomString(100);
-    string pattern1000 = generateRandomString(1000);
-
-    testIsPatternInText(suffixTree, pattern10);
-    testIsPatternInText(suffixTree, pattern100);
-    testIsPatternInText(suffixTree, pattern1000);
-
-    testCountOccurrences(suffixTree, pattern10);
-    testCountOccurrences(suffixTree, pattern100);
-    testCountOccurrences(suffixTree, pattern1000);
-
-    testFindOccurrences(suffixTree, pattern10);
-    testFindOccurrences(suffixTree, pattern100);
-    testFindOccurrences(suffixTree, pattern1000);
+    // Test SuffixTree with different pattern lengths
+    testSuffixTree(text);
 
     return 0;
 }
