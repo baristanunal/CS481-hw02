@@ -1,0 +1,9 @@
+.DS_Store
+.vscode/
+*.o
+*.d
+*.out
+pattern_matching
+suffix_array_test
+suffix_tree_test
+console_print
